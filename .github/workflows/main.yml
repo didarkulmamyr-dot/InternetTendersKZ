@@ -1,0 +1,43 @@
+
+name: Internet Tenders KZ
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */3 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  search-tenders:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Получить код проекта
+        uses: actions/checkout@v4
+
+      - name: Установить Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Установить библиотеки
+        run: |
+          pip install -r requirements.txt
+
+      - name: Запустить поиск тендеров
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python parser.py
+          python run_once.py
+
+      - name: Сохранить историю отправленных тендеров
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sent_tenders.json
+          git diff --cached --quiet || git commit -m "Update sent tenders"
+          git push
